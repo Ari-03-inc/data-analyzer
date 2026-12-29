@@ -27,6 +27,7 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.plan.outputs.version }}
       release: ${{ steps.plan.outputs.release }}
@@ -180,6 +181,7 @@ jobs:
     needs: [plan, build, linux]
     if: needs.plan.outputs.release == 'true' && needs.plan.outputs.dry_run == 'false'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
