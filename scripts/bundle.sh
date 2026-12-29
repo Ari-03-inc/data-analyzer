@@ -84,7 +84,12 @@ echo "==> Building $dmg"
 staging=$(mktemp -d)
 cp -R "$app" "$staging/"
 ln -s /Applications "$staging/Applications"
-hdiutil create -quiet -volname "Data Analyzer" -srcfolder "$staging" -ov -format UDZO "$dmg"
+# hdiutil has failed at random on CI, so try three times.
+for attempt in 1 2 3; do
+  hdiutil create -volname "Data Analyzer" -srcfolder "$staging" -ov -format UDZO "$dmg" && break
+  [[ $attempt == 3 ]] && exit 1
+  sleep 5
+done
 rm -rf "$staging"
 codesign --force "$timestamp" --sign "$identity" "$dmg"
 
