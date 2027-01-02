@@ -6,14 +6,13 @@
 #   xvfb-run -a scripts/smoke.sh dist/Data-Analyzer-x86_64.AppImage
 #
 # Linux needs an X display, a Vulkan driver (mesa-vulkan-drivers renders in
-# software) and xwininfo (x11-utils).
+# software) and xdotool.
 set -euo pipefail
 
 package=${1:?usage: scripts/smoke.sh <dmg | AppImage>}
 work=$(mktemp -d)
 pid=
-# has_window, below, reads all its input: `grep -q` stops at the first match, which can
-# fail the command feeding it and, with pipefail, hide the window it found.
+# shellcheck disable=SC2329 # The EXIT trap calls it.
 cleanup() {
   if [[ -n "$pid" ]]; then
     kill "$pid" 2>/dev/null || true
@@ -39,13 +38,15 @@ for window in windows as? [[String: Any]] ?? [] where window[kCGWindowLayer as S
 }
 SWIFT
     swiftc -o "$work/windows" "$work/windows.swift"
+    # Not `grep -q`: it stops at the first match, which can fail the command feeding it and,
+    # with pipefail, hide the window it found.
     has_window() { "$work/windows" | grep -x "$pid" >/dev/null; }
     ;;
   *.AppImage)
     program=$(realpath "$package")
     # Runs without FUSE, which CI machines may not have.
     export APPIMAGE_EXTRACT_AND_RUN=1
-    has_window() { xwininfo -root -tree | grep -F dev.ari3.DataAnalyzer >/dev/null; }
+    has_window() { xdotool search --onlyvisible --class '^dev\.ari3\.DataAnalyzer$' >/dev/null 2>&1; }
     ;;
   *) echo "Not a DMG or an AppImage: $package" >&2; exit 1 ;;
 esac
@@ -60,9 +61,9 @@ for ((second = 0; second < 30; second++)); do
     exit 1
   fi
   if has_window; then
-    # Still running a moment later, so drawing the first frames didn't crash it.
+    # Still there a moment later, so drawing the first frames didn't crash it.
     sleep 3
-    if kill -0 "$pid" 2>/dev/null; then
+    if kill -0 "$pid" 2>/dev/null && has_window; then
       echo "==> $package opened its window"
       exit 0
     fi

@@ -15,11 +15,11 @@ on:
 permissions:
   contents: read
 
-# One release at a time; a second run waits instead of cancelling the first, and
-# then finds the version released.
+# One release at a time; later runs wait their turn, and then find the version
+# released. Without `queue: max`, a third run would replace the one waiting.
 concurrency:
   group: release
-  cancel-in-progress: false
+  queue: max
 
 env:
   CARGO_TERM_COLOR: always
@@ -165,7 +165,7 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers x11-utils xvfb
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers xdotool xvfb
           xvfb-run -a -s "-screen 0 1280x800x24" scripts/smoke.sh "dist/Data-Analyzer-$ARCH.AppImage"
         timeout-minutes: 5
 
