@@ -1,16 +1,18 @@
-# Formats, lints and tests every pull request and every push to main, on macOS and Linux.
+# Formats, lints and tests every pull request, on macOS and Linux. release.yml runs it too, for
+# every push to main and every trial run, and publishes nothing unless it passes.
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. Called from release.yml, the group is that
+# run's alone, so nothing cancels the checks of a release.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:

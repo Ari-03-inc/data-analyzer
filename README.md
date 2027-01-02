@@ -76,12 +76,14 @@ scripts/appimage.sh             # Linux: dist/Data-Analyzer-<arch>.AppImage
 
 ## Releasing
 Every pull request and every push to `main` runs format, lint and tests on macOS and Linux (`.github/workflows/ci.yml`).
+On `main` they run as part of `.github/workflows/release.yml`, and a release is published only if they pass.
 To release, bump `version` in `crates/app/Cargo.toml` (and `crates/core/Cargo.toml`) in a pull request and merge it.
-A merge that leaves the version alone releases nothing: each push to `main` runs `.github/workflows/release.yml`,
-which stops after its first job when `v<version>` is already released.
+A merge that leaves the version alone releases nothing: when `v<version>` is already released,
+`release.yml` only runs those checks.
 
-For a new version it checks, tests, builds, signs and notarizes the macOS app, and checks, tests and
-builds the Linux AppImages (x86_64 and aarch64, each on a runner of that architecture), all on GitHub. It tags the merged commit `v<version>` and publishes a release with
+For a new version it also builds, signs and notarizes the macOS app and builds the Linux AppImages
+(x86_64 and aarch64, each on a runner of that architecture), all on GitHub. It opens each packaged app and waits for its window
+(`scripts/smoke.sh`), so an app that cannot start is not released. It tags the merged commit `v<version>` and publishes a release with
 notes generated from the merged pull requests and, per platform, the app and the manifest its updater reads (version,
 download link, size, SHA-256 and update signature): `Data-Analyzer-<version>.dmg` with `latest.json`, and
 `Data-Analyzer-<arch>.AppImage` with `latest-linux-<arch>.json`. The run is under the Actions tab and takes about 25 minutes.
