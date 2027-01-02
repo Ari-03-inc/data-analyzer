@@ -12,6 +12,8 @@ set -euo pipefail
 package=${1:?usage: scripts/smoke.sh <dmg | AppImage>}
 work=$(mktemp -d)
 pid=
+# has_window, below, reads all its input: `grep -q` stops at the first match, which can
+# fail the command feeding it and, with pipefail, hide the window it found.
 cleanup() {
   if [[ -n "$pid" ]]; then
     kill "$pid" 2>/dev/null || true
@@ -37,13 +39,13 @@ for window in windows as? [[String: Any]] ?? [] where window[kCGWindowLayer as S
 }
 SWIFT
     swiftc -o "$work/windows" "$work/windows.swift"
-    has_window() { "$work/windows" | grep -qx "$pid"; }
+    has_window() { "$work/windows" | grep -x "$pid" >/dev/null; }
     ;;
   *.AppImage)
     program=$(realpath "$package")
     # Runs without FUSE, which CI machines may not have.
     export APPIMAGE_EXTRACT_AND_RUN=1
-    has_window() { xwininfo -root -tree | grep -q dev.ari3.DataAnalyzer; }
+    has_window() { xwininfo -root -tree | grep -F dev.ari3.DataAnalyzer >/dev/null; }
     ;;
   *) echo "Not a DMG or an AppImage: $package" >&2; exit 1 ;;
 esac
